@@ -1,0 +1,10 @@
+{
+  "name": "apertureinfobot",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node -e \"const http=require('http');http.createServer((req,res)=>{if(req.url==='/api/health'){res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify({ok:true,name:'Apertureinfobot',runtime:'python-worker'}));return;}res.writeHead(200,{'content-type':'text/plain; charset=utf-8'});res.end('Apertureinfobot — Python Cloudflare Worker (worker.py + wrangler.toml)');}).listen(Number(process.env.PORT)||3000,'0.0.0.0',()=>console.log('Apertureinfobot dev server running on 0.0.0.0:3000'));\"",
+    "build": "python3 -m py_compile worker.py",
+    "lint": "python3 -m py_compile worker.py"
+  }
+}

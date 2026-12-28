@@ -1,16 +1,6 @@
-"""
-Apertureinfobot — Minimal Telegram Helper Bot (Python for Cloudflare Workers)
-Source: https://github.com/Clash-Projects/aperture
-
-Required env variable in Cloudflare Workers:
-  TELEGRAM_BOT_TOKEN       - From @BotFather (webhook sets itself automatically)
-
-Optional env variables:
-  ADMIN_CHAT_ID            - Your Telegram chat ID (send /id to the bot to get it)
-  TELEGRAM_WEBHOOK_SECRET  - Custom secret (auto-derived from token if omitted)
-  WORKER_URL               - Custom domain override (e.g. https://bot.example.com)
-"""
-
+# ==============================================================================
+#  1. IMPORTS
+# ==============================================================================
 import hashlib
 import hmac
 import html
@@ -24,12 +14,17 @@ except ImportError:
     WorkerEntrypoint = object
     cf_fetch = None
 
+
+# ==============================================================================
+#  2. CONFIG & LINKS
+# ==============================================================================
 REPO_URL = "https://github.com/Clash-Projects/aperture"
 RELEASES_URL = "https://github.com/Clash-Projects/aperture/releases/latest"
 ISSUES_URL = "https://github.com/Clash-Projects/aperture/issues"
 UPDATES_URL = "https://t.me/Ayuuu_Release"
 CONTACT_URL = "https://t.me/ayush9942"
 BETA_APK = "https://github.com/clash-projects/aperture/releases"
+BEST_ADDONS_URL = "https://ayush9942.github.io/Aperture-addons-/#top"
 
 BUG_PROMPT_MARKER = "🐞 Report a Bug"
 MAX_BUG_LENGTH = 2000
@@ -37,33 +32,89 @@ MAX_REPLY_LENGTH = 2000
 
 _registered_webhook_url = None
 
+
+# ==============================================================================
+#  3. MENUS & HELP ITEMS
+# ==============================================================================
 MAIN_MENU = {
     "inline_keyboard": [
         [
+            {"text": "📚 Help", "callback_data": "help"},
             {"text": "📘 Guide", "callback_data": "guide"},
-            {"text": "🔄 Sync", "callback_data": "sync"},
         ],
         [
+            {"text": "🔄 Sync", "callback_data": "sync"},
             {"text": "❓ FAQ", "callback_data": "faq"},
-            {"text": "🐞 Bug Report", "callback_data": "bug"},
         ],
-        [{"text": "🔗 Links", "callback_data": "links"}],
+        [
+            {"text": "🐞 Bug Report", "callback_data": "bug"},
+            {"text": "🔗 Links", "callback_data": "links"},
+        ],
     ]
+}
+
+HELP_BACK_MENU = {
+    "inline_keyboard": [
+        [
+            {"text": "⬅ Back to Help", "callback_data": "help"},
+            {"text": "🏠 Menu", "callback_data": "menu"},
+        ]
+    ]
+}
+
+HELP_ITEMS = {
+    "addon": {
+        "button": "🧩 Addon Setup",
+        "text": (
+            "<b>🧩 Addon Setup</b>\n\n"
+            "• Check <b>Best Addons</b> for recommended providers:\n"
+            f'<a href="{BEST_ADDONS_URL}">Aperture Addons List</a>\n\n'
+            "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.\n\n"
+            "Tap <b>🎬 Tutorial</b> in /help to watch the video walkthrough for adding an addon provider."
+        ),
+        "video": "",
+    },
+    "best_addons": {
+        "button": "⭐ Best Addons",
+        "text": (
+            "<b>⭐ Best Aperture Addons</b>\n\n"
+            f'Browse the full list here:\n<a href="{BEST_ADDONS_URL}">Aperture Addons</a>\n\n'
+            "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally."
+        ),
+        "video": "",
+    },
+    "tutorial": {
+        "button": "🎬 Tutorial",
+        "text": (
+            "<b>🎬 Addon Provider Tutorial</b>\n\n"
+            "Watch this video to see how to add one of the Aperture addon providers.\n\n"
+            "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.\n\n"
+            f'Best addons: <a href="{BEST_ADDONS_URL}">Aperture Addons</a>'
+        ),
+        "video": "",
+        "from_chat_id": "@sgusugsugssugssysy",
+        "message_id": 3,
+    },
 }
 
 BOT_COMMANDS = [
     {"command": "start", "description": "Menu"},
+    {"command": "help", "description": "Addons, tutorials & help"},
     {"command": "guide", "description": "How to use Aperture"},
     {"command": "sync", "description": "Accounts & tracker sync"},
     {"command": "faq", "description": "FAQ & performance tips"},
     {"command": "bug", "description": "Report a bug"},
     {"command": "links", "description": "Download & official links"},
     {"command": "id", "description": "Your Telegram chat ID"},
-    {"command": "help", "description": "Command list"},
 ]
 
+
+# ==============================================================================
+#  4. TEXTS
+# ==============================================================================
 HELP_TEXT = (
-    "<b>Commands</b>\n"
+    "<b>📚 Help &amp; Tutorials</b>\n\n"
+    "Pick a topic below (or send <code>/help addon</code>, <code>/help best_addons</code>, <code>/help tutorial</code>).\n\n"
     "/guide — How to use Aperture\n"
     "/sync — Google, MDBList, SIMKL &amp; Trakt sync\n"
     "/faq — FAQ, privacy &amp; performance tips\n"
@@ -126,6 +177,9 @@ LINKS_TEXT = (
 )
 
 
+# ==============================================================================
+#  5. HELPERS
+# ==============================================================================
 def get_env(env, name, default=""):
     if isinstance(env, dict):
         value = env.get(name, default)
@@ -146,6 +200,11 @@ def get_webhook_secret(env):
 
 def escape(text):
     return html.escape(str(text), quote=False)
+
+
+def is_admin_user(env, chat_id, user):
+    admin_id = get_env(env, "ADMIN_CHAT_ID").strip()
+    return bool(admin_id) and str(chat_id) == admin_id and str(user.get("id", "")) == admin_id
 
 
 async def call_telegram(env, method, payload, fetch_fn=None):
@@ -179,8 +238,88 @@ async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None):
     return await call_telegram(env, "sendMessage", payload, fetch_fn=fetch_fn)
 
 
+# ==============================================================================
+#  6. HELP & MEDIA
+# ==============================================================================
+def build_help_menu():
+    rows = []
+    buttons = [
+        {"text": item["button"], "callback_data": f"help:{key}"}
+        for key, item in HELP_ITEMS.items()
+    ]
+    for i in range(0, len(buttons), 2):
+        rows.append(buttons[i : i + 2])
+    rows.append([{"text": "⬅ Back to Menu", "callback_data": "menu"}])
+    return {"inline_keyboard": rows}
+
+
+async def send_help_item(env, chat_id, key, fetch_fn=None):
+    item = HELP_ITEMS.get(key)
+    if not item:
+        await reply(env, chat_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
+        return
+
+    text = item.get("text", "")
+    video_id = str(item.get("video") or "").strip()
+    from_chat_id = item.get("from_chat_id")
+    message_id = item.get("message_id")
+
+    # copyMessage (from_chat_id + message_id)
+    if from_chat_id and message_id:
+        copy_payload = {
+            "chat_id": chat_id,
+            "from_chat_id": from_chat_id,
+            "message_id": message_id,
+        }
+        if text and len(text) <= 1024:
+            copy_payload["caption"] = text
+            copy_payload["parse_mode"] = "HTML"
+            copy_payload["reply_markup"] = HELP_BACK_MENU
+            copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
+            if copied.get("ok"):
+                return
+        else:
+            copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
+            if copied.get("ok"):
+                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+                return
+
+    # sendVideo (file_id)
+    if video_id:
+        if text and len(text) <= 1024:
+            sent = await call_telegram(
+                env,
+                "sendVideo",
+                {
+                    "chat_id": chat_id,
+                    "video": video_id,
+                    "caption": text,
+                    "parse_mode": "HTML",
+                    "reply_markup": HELP_BACK_MENU,
+                },
+                fetch_fn=fetch_fn,
+            )
+            if sent.get("ok"):
+                return
+        else:
+            sent = await call_telegram(
+                env,
+                "sendVideo",
+                {"chat_id": chat_id, "video": video_id},
+                fetch_fn=fetch_fn,
+            )
+            if sent.get("ok"):
+                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+                return
+
+    # fallback: text only
+    await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+
+
+# ==============================================================================
+#  7. WEBHOOK
+# ==============================================================================
 async def ensure_webhook(env, request_url, force=False, fetch_fn=None):
-    """Auto-register webhook + command menu once TELEGRAM_BOT_TOKEN is set."""
     global _registered_webhook_url
 
     token = get_env(env, "TELEGRAM_BOT_TOKEN").strip()
@@ -230,6 +369,9 @@ async def ensure_webhook(env, request_url, force=False, fetch_fn=None):
     return {"status": "error", "error": result.get("description", "Failed to set webhook")}
 
 
+# ==============================================================================
+#  8. BUG REPORTS & ADMIN
+# ==============================================================================
 async def send_bug_prompt(env, chat_id, fetch_fn=None):
     await reply(
         env,
@@ -302,10 +444,7 @@ async def forward_bug_report(env, sender_chat_id, user, raw_details, fetch_fn=No
 
 
 async def handle_admin_reply(env, chat_id, user, args, fetch_fn=None):
-    admin_id = get_env(env, "ADMIN_CHAT_ID").strip()
-    is_admin = bool(admin_id) and str(chat_id) == admin_id and str(user.get("id", "")) == admin_id
-
-    if not is_admin:
+    if not is_admin_user(env, chat_id, user):
         await reply(env, chat_id, "Owner only.", fetch_fn=fetch_fn)
         return
 
@@ -333,6 +472,9 @@ async def handle_admin_reply(env, chat_id, user, args, fetch_fn=None):
         await reply(env, chat_id, f"⚠️ Failed to send to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn)
 
 
+# ==============================================================================
+#  9. HANDLERS
+# ==============================================================================
 async def handle_button_click(query, env, fetch_fn=None):
     chat_id = ((query.get("message") or {}).get("chat") or {}).get("id")
     if not chat_id:
@@ -352,7 +494,13 @@ async def handle_button_click(query, env, fetch_fn=None):
         "links": LINKS_TEXT,
     }
     data = query.get("data", "")
-    if data == "bug":
+    if data == "menu":
+        await reply(env, chat_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
+    elif data == "help":
+        await reply(env, chat_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
+    elif data.startswith("help:"):
+        await send_help_item(env, chat_id, data.split(":", 1)[1], fetch_fn=fetch_fn)
+    elif data == "bug":
         await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn)
     else:
         await reply(env, chat_id, pages.get(data, HELP_TEXT), MAIN_MENU, fetch_fn=fetch_fn)
@@ -362,11 +510,39 @@ async def handle_message(message, env, fetch_fn=None):
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
     user = message.get("from") or {}
-    text = (message.get("text") or "").strip()
-    if not chat_id or not text:
+    if not chat_id:
         return
 
-    # Stateless bug reply handling
+    # admin video -> file_id / channel msg info
+    media = message.get("video") or message.get("animation")
+    if media and chat.get("type") == "private" and is_admin_user(env, chat_id, user):
+        file_id = media.get("file_id", "")
+        if file_id:
+            lines = [
+                "<b>🎥 Video file_id</b>",
+                f"<code>{escape(file_id)}</code>",
+                "",
+                'Paste it into <code>"video": "..."</code> inside <code>HELP_ITEMS</code> in <code>worker.py</code>.',
+            ]
+            origin = message.get("forward_origin") or {}
+            fwd_chat = origin.get("chat") or message.get("forward_from_chat") or {}
+            fwd_msg_id = origin.get("message_id") or message.get("forward_from_message_id")
+            if fwd_chat.get("id") and fwd_msg_id:
+                lines.extend(
+                    [
+                        "",
+                        "<b>Or copy from channel:</b>",
+                        f'<code>"from_chat_id": "{escape(fwd_chat["id"])}", "message_id": {int(fwd_msg_id)}</code>',
+                    ]
+                )
+            await reply(env, chat_id, "\n".join(lines), fetch_fn=fetch_fn)
+        return
+
+    text = (message.get("text") or "").strip()
+    if not text:
+        return
+
+    # bug prompt reply
     replied = message.get("reply_to_message") or {}
     replied_text = replied.get("text") or ""
     if (
@@ -388,7 +564,11 @@ async def handle_message(message, env, fetch_fn=None):
         welcome = f"<b>👋 Hi {name}!</b>\nAperture helper bot — pick a topic below or send /help."
         await reply(env, chat_id, welcome, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/help":
-        await reply(env, chat_id, HELP_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
+        topic = args[0].lower() if args else ""
+        if topic in HELP_ITEMS:
+            await send_help_item(env, chat_id, topic, fetch_fn=fetch_fn)
+        else:
+            await reply(env, chat_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
     elif command == "/guide":
         await reply(env, chat_id, GUIDE_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/sync":
@@ -419,6 +599,9 @@ async def handle_update(update, env, fetch_fn=None):
         await handle_message(update["message"], env, fetch_fn=fetch_fn)
 
 
+# ==============================================================================
+#  10. ENTRYPOINT
+# ==============================================================================
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
         path = urlparse(request.url).path
