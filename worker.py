@@ -122,7 +122,7 @@ LINKS_TEXT = (
     f'• <a href="{CONTACT_URL}">Developer Contact (Ayush)</a>\n'
     f'• <a href="{ISSUES_URL}">GitHub Issues</a>\n'
     f'• <a href="{REPO_URL}">GitHub Repository</a>\n'
-    f'.<a href="{BETA_APK}">Beta apk </a>'
+    f'• <a href="{BETA_APK}">Beta apk </a>'
 )
 
 
