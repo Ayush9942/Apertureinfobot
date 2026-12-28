@@ -48,7 +48,7 @@ Telegram serves the video directly from its own servers, so your Cloudflare Work
    ```bash
    npx wrangler secret put ADMIN_CHAT_ID
    ```
-6. **Enable 10-minute auto-delete (optional):** Create a free KV namespace, paste its ID into `wrangler.toml` under `CLEANUP_KV` (uncomment those 3 lines), and redeploy:
+6. **Enable 10-minute auto-delete for addon/provider messages (optional):** Create a free KV namespace, paste its ID into `wrangler.toml` under `CLEANUP_KV` (uncomment those 3 lines), and redeploy:
    ```bash
    npx wrangler kv namespace create CLEANUP_KV
    npx wrangler deploy

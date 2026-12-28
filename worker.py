@@ -77,6 +77,7 @@ HELP_ITEMS = {
             "Tap <b>🎬 Tutorial</b> in /help to watch the video walkthrough for adding an addon provider."
         ),
         "video": "",
+        "auto_delete": True,
     },
     "best_addons": {
         "button": "⭐ Best Addons",
@@ -86,6 +87,7 @@ HELP_ITEMS = {
             "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally."
         ),
         "video": "",
+        "auto_delete": True,
     },
     "tutorial": {
         "button": "🎬 Tutorial",
@@ -98,6 +100,7 @@ HELP_ITEMS = {
         "video": "",
         "from_chat_id": "@sgusugsugssugssysy",
         "message_id": 3,
+        "auto_delete": True,
     },
 }
 
@@ -236,7 +239,7 @@ def get_kv(env):
     return getattr(env, "CLEANUP_KV", None)
 
 
-async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None, auto_delete=True):
+async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None, auto_delete=False):
     payload = {
         "chat_id": chat_id,
         "text": text,
@@ -251,6 +254,24 @@ async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None, auto_delet
         if msg_id:
             await schedule_delete(env, chat_id, msg_id)
     return result
+
+
+async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch_fn=None):
+    if message_id:
+        payload = {
+            "chat_id": chat_id,
+            "message_id": message_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
+        edited = await call_telegram(env, "editMessageText", payload, fetch_fn=fetch_fn)
+        desc = str(edited.get("description") or "").lower()
+        if edited.get("ok") or "message is not modified" in desc:
+            return edited
+    return await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
 
 
 # ==============================================================================
@@ -268,16 +289,17 @@ def build_help_menu():
     return {"inline_keyboard": rows}
 
 
-async def send_help_item(env, chat_id, key, fetch_fn=None):
+async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
     item = HELP_ITEMS.get(key)
     if not item:
-        await reply(env, chat_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
         return
 
     text = item.get("text", "")
     video_id = str(item.get("video") or "").strip()
     from_chat_id = item.get("from_chat_id")
     message_id = item.get("message_id")
+    auto_delete = bool(item.get("auto_delete", False))
 
     # copyMessage (from_chat_id + message_id)
     if from_chat_id and message_id:
@@ -292,17 +314,19 @@ async def send_help_item(env, chat_id, key, fetch_fn=None):
             copy_payload["reply_markup"] = HELP_BACK_MENU
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
-                msg_id = (copied.get("result") or {}).get("message_id")
-                if msg_id:
-                    await schedule_delete(env, chat_id, msg_id)
+                if auto_delete:
+                    msg_id = (copied.get("result") or {}).get("message_id")
+                    if msg_id:
+                        await schedule_delete(env, chat_id, msg_id)
                 return
         else:
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
-                msg_id = (copied.get("result") or {}).get("message_id")
-                if msg_id:
-                    await schedule_delete(env, chat_id, msg_id)
-                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+                if auto_delete:
+                    msg_id = (copied.get("result") or {}).get("message_id")
+                    if msg_id:
+                        await schedule_delete(env, chat_id, msg_id)
+                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn, auto_delete=auto_delete)
                 return
 
     # sendVideo (file_id)
@@ -321,9 +345,10 @@ async def send_help_item(env, chat_id, key, fetch_fn=None):
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
-                msg_id = (sent.get("result") or {}).get("message_id")
-                if msg_id:
-                    await schedule_delete(env, chat_id, msg_id)
+                if auto_delete:
+                    msg_id = (sent.get("result") or {}).get("message_id")
+                    if msg_id:
+                        await schedule_delete(env, chat_id, msg_id)
                 return
         else:
             sent = await call_telegram(
@@ -333,14 +358,18 @@ async def send_help_item(env, chat_id, key, fetch_fn=None):
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
-                msg_id = (sent.get("result") or {}).get("message_id")
-                if msg_id:
-                    await schedule_delete(env, chat_id, msg_id)
-                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+                if auto_delete:
+                    msg_id = (sent.get("result") or {}).get("message_id")
+                    if msg_id:
+                        await schedule_delete(env, chat_id, msg_id)
+                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn, auto_delete=auto_delete)
                 return
 
-    # fallback: text only
-    await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+    # text-only: edit in place when permanent, send separately when auto-deleting
+    if not auto_delete and source_msg_id:
+        await edit_or_reply(env, chat_id, source_msg_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+    else:
+        await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn, auto_delete=auto_delete)
 
 
 # ==============================================================================
@@ -503,9 +532,13 @@ async def handle_admin_reply(env, chat_id, user, args, fetch_fn=None):
 #  9. HANDLERS
 # ==============================================================================
 async def handle_button_click(query, env, fetch_fn=None):
-    chat_id = ((query.get("message") or {}).get("chat") or {}).get("id")
+    msg = query.get("message") or {}
+    chat_id = (msg.get("chat") or {}).get("id")
     if not chat_id:
         return
+
+    # Only edit in place if the clicked message is a text message (not a video)
+    source_msg_id = msg.get("message_id") if msg.get("text") else None
 
     await call_telegram(
         env,
@@ -522,15 +555,15 @@ async def handle_button_click(query, env, fetch_fn=None):
     }
     data = query.get("data", "")
     if data == "menu":
-        await reply(env, chat_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
     elif data == "help":
-        await reply(env, chat_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
     elif data.startswith("help:"):
-        await send_help_item(env, chat_id, data.split(":", 1)[1], fetch_fn=fetch_fn)
+        await send_help_item(env, chat_id, data.split(":", 1)[1], fetch_fn=fetch_fn, source_msg_id=source_msg_id)
     elif data == "bug":
         await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn)
     else:
-        await reply(env, chat_id, pages.get(data, HELP_TEXT), MAIN_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, pages.get(data, HELP_TEXT), MAIN_MENU, fetch_fn=fetch_fn)
 
 
 async def handle_message(message, env, fetch_fn=None):
