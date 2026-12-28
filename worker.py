@@ -29,6 +29,7 @@ RELEASES_URL = "https://github.com/Clash-Projects/aperture/releases/latest"
 ISSUES_URL = "https://github.com/Clash-Projects/aperture/issues"
 UPDATES_URL = "https://t.me/Ayuuu_Release"
 CONTACT_URL = "https://t.me/ayush9942"
+BETA_APK = "https://github.com/clash-projects/aperture/releases"
 
 BUG_PROMPT_MARKER = "🐞 Report a Bug"
 MAX_BUG_LENGTH = 2000
@@ -118,9 +119,10 @@ LINKS_TEXT = (
     "<b>🔗 Aperture Links</b>\n\n"
     f'• <a href="{RELEASES_URL}">Download Latest APK</a>\n'
     f'• <a href="{UPDATES_URL}">Telegram Updates Channel</a>\n'
-    f'• <a href="{CONTACT_URL}">Developer Contact (@ayush9942)</a>\n'
+    f'• <a href="{CONTACT_URL}">Developer Contact (Ayush)</a>\n'
     f'• <a href="{ISSUES_URL}">GitHub Issues</a>\n'
-    f'• <a href="{REPO_URL}">GitHub Repository</a>'
+    f'• <a href="{REPO_URL}">GitHub Repository</a>\n'
+    f'.<a href="{BETA_APK}">Beta apk </a>'
 )
 
 
