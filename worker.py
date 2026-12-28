@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import html
 import json
+import time
 from urllib.parse import urlparse
 
 try:
@@ -29,6 +30,9 @@ BEST_ADDONS_URL = "https://ayush9942.github.io/Aperture-addons-/#top"
 BUG_PROMPT_MARKER = "🐞 Report a Bug"
 MAX_BUG_LENGTH = 2000
 MAX_REPLY_LENGTH = 2000
+AUTO_DELETE_SECONDS = 600
+DELETE_QUEUE_KEY = "delete_queue"
+MAX_DELETE_QUEUE = 500
 
 _registered_webhook_url = None
 
@@ -226,7 +230,13 @@ async def call_telegram(env, method, payload, fetch_fn=None):
         return {"ok": False}
 
 
-async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None):
+def get_kv(env):
+    if isinstance(env, dict):
+        return env.get("CLEANUP_KV")
+    return getattr(env, "CLEANUP_KV", None)
+
+
+async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None, auto_delete=True):
     payload = {
         "chat_id": chat_id,
         "text": text,
@@ -235,7 +245,12 @@ async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None):
     }
     if reply_markup:
         payload["reply_markup"] = reply_markup
-    return await call_telegram(env, "sendMessage", payload, fetch_fn=fetch_fn)
+    result = await call_telegram(env, "sendMessage", payload, fetch_fn=fetch_fn)
+    if auto_delete and result.get("ok"):
+        msg_id = (result.get("result") or {}).get("message_id")
+        if msg_id:
+            await schedule_delete(env, chat_id, msg_id)
+    return result
 
 
 # ==============================================================================
@@ -277,10 +292,16 @@ async def send_help_item(env, chat_id, key, fetch_fn=None):
             copy_payload["reply_markup"] = HELP_BACK_MENU
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
+                msg_id = (copied.get("result") or {}).get("message_id")
+                if msg_id:
+                    await schedule_delete(env, chat_id, msg_id)
                 return
         else:
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
+                msg_id = (copied.get("result") or {}).get("message_id")
+                if msg_id:
+                    await schedule_delete(env, chat_id, msg_id)
                 await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
                 return
 
@@ -300,6 +321,9 @@ async def send_help_item(env, chat_id, key, fetch_fn=None):
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
+                msg_id = (sent.get("result") or {}).get("message_id")
+                if msg_id:
+                    await schedule_delete(env, chat_id, msg_id)
                 return
         else:
             sent = await call_telegram(
@@ -309,6 +333,9 @@ async def send_help_item(env, chat_id, key, fetch_fn=None):
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
+                msg_id = (sent.get("result") or {}).get("message_id")
+                if msg_id:
+                    await schedule_delete(env, chat_id, msg_id)
                 await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
                 return
 
@@ -467,9 +494,9 @@ async def handle_admin_reply(env, chat_id, user, args, fetch_fn=None):
     )
 
     if result.get("ok"):
-        await reply(env, chat_id, f"✅ Sent to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn)
+        await reply(env, chat_id, f"✅ Sent to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn, auto_delete=False)
     else:
-        await reply(env, chat_id, f"⚠️ Failed to send to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn)
+        await reply(env, chat_id, f"⚠️ Failed to send to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn, auto_delete=False)
 
 
 # ==============================================================================
@@ -535,7 +562,7 @@ async def handle_message(message, env, fetch_fn=None):
                         f'<code>"from_chat_id": "{escape(fwd_chat["id"])}", "message_id": {int(fwd_msg_id)}</code>',
                     ]
                 )
-            await reply(env, chat_id, "\n".join(lines), fetch_fn=fetch_fn)
+            await reply(env, chat_id, "\n".join(lines), fetch_fn=fetch_fn, auto_delete=False)
         return
 
     text = (message.get("text") or "").strip()
@@ -578,7 +605,7 @@ async def handle_message(message, env, fetch_fn=None):
     elif command == "/links":
         await reply(env, chat_id, LINKS_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/id":
-        await reply(env, chat_id, f"Chat ID: <code>{escape(chat_id)}</code>", fetch_fn=fetch_fn)
+        await reply(env, chat_id, f"Chat ID: <code>{escape(chat_id)}</code>", fetch_fn=fetch_fn, auto_delete=False)
     elif command == "/bug":
         if not args_text:
             await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn)
@@ -600,7 +627,73 @@ async def handle_update(update, env, fetch_fn=None):
 
 
 # ==============================================================================
-#  10. ENTRYPOINT
+#  10. AUTO-DELETE (10 MIN)
+# ==============================================================================
+async def schedule_delete(env, chat_id, message_id):
+    kv = get_kv(env)
+    if kv is None or not chat_id or not message_id:
+        return
+    try:
+        raw = await kv.get(DELETE_QUEUE_KEY)
+        queue = json.loads(raw) if raw else []
+        if not isinstance(queue, list):
+            queue = []
+        queue.append(
+            {
+                "chat_id": chat_id,
+                "message_id": int(message_id),
+                "delete_at": int(time.time()) + AUTO_DELETE_SECONDS,
+            }
+        )
+        if len(queue) > MAX_DELETE_QUEUE:
+            queue = queue[-MAX_DELETE_QUEUE:]
+        await kv.put(DELETE_QUEUE_KEY, json.dumps(queue))
+    except Exception as err:
+        print(f"Queue delete error: {err}")
+
+
+async def process_delete_queue(env, fetch_fn=None):
+    kv = get_kv(env)
+    if kv is None:
+        return {"deleted": 0, "remaining": 0}
+    try:
+        raw = await kv.get(DELETE_QUEUE_KEY)
+        queue = json.loads(raw) if raw else []
+        if not isinstance(queue, list) or not queue:
+            return {"deleted": 0, "remaining": 0}
+
+        now = int(time.time())
+        due = []
+        keep = []
+        for item in queue:
+            if isinstance(item, dict) and item.get("delete_at", 0) <= now:
+                due.append(item)
+            else:
+                keep.append(item)
+
+        if not due:
+            return {"deleted": 0, "remaining": len(keep)}
+
+        deleted = 0
+        for item in due:
+            res = await call_telegram(
+                env,
+                "deleteMessage",
+                {"chat_id": item["chat_id"], "message_id": item["message_id"]},
+                fetch_fn=fetch_fn,
+            )
+            if res.get("ok"):
+                deleted += 1
+
+        await kv.put(DELETE_QUEUE_KEY, json.dumps(keep))
+        return {"deleted": deleted, "remaining": len(keep)}
+    except Exception as err:
+        print(f"Process delete queue error: {err}")
+        return {"deleted": 0, "remaining": 0}
+
+
+# ==============================================================================
+#  11. ENTRYPOINT
 # ==============================================================================
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
@@ -617,6 +710,7 @@ class Default(WorkerEntrypoint):
                     "ok": True,
                     "name": "Apertureinfobot",
                     "webhook": webhook_status.get("status"),
+                    "auto_delete": bool(get_kv(self.env)),
                 }
             )
 
@@ -642,3 +736,6 @@ class Default(WorkerEntrypoint):
             return Response("OK", status=200)
 
         return Response("Not Found", status=404)
+
+    async def scheduled(self, controller=None, env=None, ctx=None):
+        await process_delete_queue(env or self.env)

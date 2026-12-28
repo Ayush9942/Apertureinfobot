@@ -2,3 +2,13 @@ name = "apertureinfobot"
 main = "worker.py"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["python_workers"]
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+# To enable 10-minute auto-delete, run:
+#   npx wrangler kv namespace create CLEANUP_KV
+# Then uncomment the 3 lines below and paste your namespace id:
+# [[kv_namespaces]]
+# binding = "CLEANUP_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
