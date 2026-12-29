@@ -166,7 +166,9 @@ FAQ_TEXT = (
 
 BUG_PROMPT_TEXT = (
     f"<b>{BUG_PROMPT_MARKER}</b>\n\n"
-    "Reply with (or send <code>/bug your details</code>):\n"
+    "Send your report like this:\n"
+    "<code>/bug video crashes on Android TV</code>\n\n"
+    "Helpful details:\n"
     "• What went wrong &amp; steps to reproduce\n"
     "• Device (Phone / Tablet / Android TV) &amp; Aperture version\n"
     "• Logs from <b>Settings → Diagnostics</b> if helpful\n\n"
@@ -428,15 +430,13 @@ async def ensure_webhook(env, request_url, force=False, fetch_fn=None):
 # ==============================================================================
 #  8. BUG REPORTS & ADMIN
 # ==============================================================================
-async def send_bug_prompt(env, chat_id, fetch_fn=None):
-    await reply(
+async def send_bug_prompt(env, chat_id, fetch_fn=None, source_msg_id=None):
+    await edit_or_reply(
         env,
         chat_id,
+        source_msg_id,
         BUG_PROMPT_TEXT,
-        reply_markup={
-            "force_reply": True,
-            "input_field_placeholder": "Describe the bug here...",
-        },
+        reply_markup={"inline_keyboard": [[{"text": "⬅ Back to Menu", "callback_data": "menu"}]]},
         fetch_fn=fetch_fn,
     )
 
@@ -561,7 +561,7 @@ async def handle_button_click(query, env, fetch_fn=None):
     elif data.startswith("help:"):
         await send_help_item(env, chat_id, data.split(":", 1)[1], fetch_fn=fetch_fn, source_msg_id=source_msg_id)
     elif data == "bug":
-        await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn)
+        await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
     else:
         await edit_or_reply(env, chat_id, source_msg_id, pages.get(data, HELP_TEXT), MAIN_MENU, fetch_fn=fetch_fn)
 
@@ -600,18 +600,6 @@ async def handle_message(message, env, fetch_fn=None):
 
     text = (message.get("text") or "").strip()
     if not text:
-        return
-
-    # bug prompt reply
-    replied = message.get("reply_to_message") or {}
-    replied_text = replied.get("text") or ""
-    if (
-        chat.get("type") == "private"
-        and (replied.get("from") or {}).get("is_bot")
-        and replied_text.startswith(BUG_PROMPT_MARKER)
-        and not text.startswith("/")
-    ):
-        await forward_bug_report(env, chat_id, user, text, fetch_fn=fetch_fn)
         return
 
     parts = text.split()
