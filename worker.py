@@ -5,7 +5,6 @@ import hashlib
 import hmac
 import html
 import json
-import time
 from urllib.parse import urlparse
 
 try:
@@ -34,9 +33,6 @@ CLOUDSTREAM_TUTORIAL_MSG_ID = 53
 BUG_PROMPT_MARKER = "🐞 Report a Bug"
 MAX_BUG_LENGTH = 2000
 MAX_REPLY_LENGTH = 2000
-AUTO_DELETE_SECONDS = 600
-DELETE_QUEUE_KEY = "delete_queue"
-MAX_DELETE_QUEUE = 500
 
 _registered_webhook_url = None
 
@@ -77,18 +73,20 @@ ADDONS_MENU = {
     ]
 }
 
-PROVIDER_MENU = {
-    "inline_keyboard": [
-        [
-            {"text": "Aperture", "callback_data": "provider:aperture", "style": "primary"},
-            {"text": "CloudStream", "callback_data": "provider:cloudstream", "style": "success"},
-        ],
-        [
-            {"text": "⬅ Back to Addons", "callback_data": "addons"},
-            {"text": "🏠 Menu", "callback_data": "menu"},
-        ],
-    ]
-}
+def provider_menu(category):
+    return {
+        "inline_keyboard": [
+            [
+                {"text": "Aperture", "callback_data": f"provider:{category}:aperture", "style": "primary"},
+                {"text": "CloudStream", "callback_data": f"provider:{category}:cloudstream", "style": "success"},
+            ],
+            [
+                {"text": "⬅ Back to Addons", "callback_data": "addons"},
+                {"text": "🏠 Menu", "callback_data": "menu"},
+            ],
+        ]
+    }
+
 
 ADDONS_BACK_MENU = {
     "inline_keyboard": [
@@ -99,54 +97,117 @@ ADDONS_BACK_MENU = {
     ]
 }
 
-APERTURE_TUTORIAL_TEXT = (
-    "<b>🎬 Addon Provider Tutorial</b>\n\n"
-    "Watch this video to see how to add one of the Aperture addon providers.\n\n"
-    "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.\n\n"
-    f'Best addons: <a href="{BEST_ADDONS_URL}">Aperture Addons</a>'
-)
+ADDON_CATEGORIES = {
+    "movies": "🎬 Movies",
+    "anime": "🍥 Anime",
+    "manga": "📖 Manga",
+    "novel": "📚 Novel",
+    "sports": "⚽ Sports",
+    "live": "📡 Live",
+}
 
-ADDON_GUIDES = {
-    "aperture": {
-        "text": APERTURE_TUTORIAL_TEXT,
+
+def aperture_caption(title, addons=None, note=None, site_url=BEST_ADDONS_URL):
+    parts = [
+        f"<b>{title} — Aperture</b>",
+        "Watch this video to see how to add one of the Aperture addon providers.",
+    ]
+    if addons:
+        parts.append("<b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons))
+    if note:
+        parts.append(note)
+    parts.append(
+        "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally."
+    )
+    if site_url:
+        parts.append(f'Best addons: <a href="{site_url}">Aperture Addons</a>')
+    return "\n\n".join(parts)
+
+
+def cloudstream_caption(title, addons=None, note="Go in any browser and search as guided."):
+    parts = [f"<b>{title} — CloudStream</b>", note]
+    if addons:
+        parts.append("<b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons))
+    return "\n\n".join(parts)
+
+
+def aperture_guide(text):
+    return {
+        "text": text,
         "video": "",
         "from_chat_id": TUTORIAL_CHAT_ID,
         "message_id": APERTURE_TUTORIAL_MSG_ID,
-        "auto_delete": True,
-    },
-    "cloudstream": {
-        "text": (
-            "<b>☁️ CloudStream Tutorial</b>\n\n"
-            "Go in any browser and search as guided."
-        ),
+    }
+
+
+def cloudstream_guide(text):
+    return {
+        "text": text,
         "video": "",
         "from_chat_id": TUTORIAL_CHAT_ID,
         "message_id": CLOUDSTREAM_TUTORIAL_MSG_ID,
-        "auto_delete": True,
-    },
-    "sports": {
-        "text": (
-            "<b>⚽ Sports Addon</b>\n\n"
-            f'Get the addon from the <b>Sports</b> section:\n<a href="{ADDONS_SITE_URL}">Aperture Addons Website</a>'
-        ),
-        "video": "",
-        "auto_delete": True,
-    },
-    "live": {
-        "text": (
-            "<b>📡 Live Addon (CloudStream)</b>\n\n"
-            "Install addon from <b>phiser98</b> repo from the CloudStream website and go in the <b>Live</b> section to download any live addon."
-        ),
-        "video": "",
-        "from_chat_id": TUTORIAL_CHAT_ID,
-        "message_id": CLOUDSTREAM_TUTORIAL_MSG_ID,
-        "auto_delete": True,
-    },
+    }
+
+
+ADDON_GUIDES = {
+    "aperture": aperture_guide(aperture_caption("🎬 Addon Provider Tutorial")),
+    "cloudstream": cloudstream_guide(cloudstream_caption("☁️ CloudStream Tutorial")),
+    "movies:aperture": aperture_guide(
+        aperture_caption("🎬 Movies", addons=["Hicine", "Moviebox"])
+    ),
+    "movies:cloudstream": cloudstream_guide(
+        cloudstream_caption(
+            "🎬 Movies",
+            addons=[
+                "Moviebox (phisher)",
+                "4khub4u (phisher)",
+                "Streamplay (phisher)",
+                "Cinetv (nivincnc)",
+                "Movielinkbd (cnc)",
+            ],
+        )
+    ),
+    "anime:aperture": aperture_guide(
+        aperture_caption("🍥 Anime", addons=["Anipm"])
+    ),
+    "anime:cloudstream": cloudstream_guide(
+        cloudstream_caption(
+            "🍥 Anime",
+            addons=[
+                "Anipm (phisher)",
+                "Hianime (phisher)",
+                "Animesalt (phisher)",
+            ],
+        )
+    ),
+    "manga:aperture": aperture_guide(
+        aperture_caption("📖 Manga", addons=["Mangadex", "Atsumaru"])
+    ),
+    "manga:cloudstream": cloudstream_guide(cloudstream_caption("📖 Manga")),
+    "novel:aperture": aperture_guide(
+        aperture_caption("📚 Novel", addons=["Atsumaru", "Novel Buddy"])
+    ),
+    "novel:cloudstream": cloudstream_guide(cloudstream_caption("📚 Novel")),
+    "sports:aperture": aperture_guide(
+        aperture_caption(
+            "⚽ Sports",
+            note=f'Get the addon from the <b>Sports</b> section:\n<a href="{ADDONS_SITE_URL}">Aperture Addons Website</a>',
+            site_url="",
+        )
+    ),
+    "sports:cloudstream": cloudstream_guide(cloudstream_caption("⚽ Sports")),
+    "live:aperture": aperture_guide(aperture_caption("📡 Live")),
+    "live:cloudstream": cloudstream_guide(
+        cloudstream_caption(
+            "📡 Live",
+            note="Install addon from <b>phiser98</b> repo from the CloudStream website and go in the <b>Live</b> section to download any live addon.",
+        )
+    ),
 }
 
 BOT_COMMANDS = [
     {"command": "start", "description": "Menu"},
-    {"command": "addons", "description": "Movies, Anime, Sports & Live addons"},
+    {"command": "addons", "description": "Movies, Anime, Manga, Novel, Sports & Live"},
     {"command": "guide", "description": "How to use Aperture"},
     {"command": "bug", "description": "Report a bug"},
     {"command": "links", "description": "Download & official links"},
@@ -240,13 +301,7 @@ async def call_telegram(env, method, payload, fetch_fn=None):
         return {"ok": False}
 
 
-def get_kv(env):
-    if isinstance(env, dict):
-        return env.get("CLEANUP_KV")
-    return getattr(env, "CLEANUP_KV", None)
-
-
-async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None, auto_delete=False):
+async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None):
     payload = {
         "chat_id": chat_id,
         "text": text,
@@ -255,12 +310,7 @@ async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None, auto_delet
     }
     if reply_markup:
         payload["reply_markup"] = reply_markup
-    result = await call_telegram(env, "sendMessage", payload, fetch_fn=fetch_fn)
-    if auto_delete and result.get("ok"):
-        msg_id = (result.get("result") or {}).get("message_id")
-        if msg_id:
-            await schedule_delete(env, chat_id, msg_id)
-    return result
+    return await call_telegram(env, "sendMessage", payload, fetch_fn=fetch_fn)
 
 
 async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch_fn=None):
@@ -289,7 +339,6 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
     video_id = str(item.get("video") or "").strip()
     from_chat_id = item.get("from_chat_id")
     message_id = item.get("message_id")
-    auto_delete = bool(item.get("auto_delete", False))
 
     # copyMessage (from_chat_id + message_id)
     if from_chat_id and message_id:
@@ -304,19 +353,11 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
             copy_payload["reply_markup"] = reply_markup
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
-                if auto_delete:
-                    msg_id = (copied.get("result") or {}).get("message_id")
-                    if msg_id:
-                        await schedule_delete(env, chat_id, msg_id)
                 return
         else:
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
-                if auto_delete:
-                    msg_id = (copied.get("result") or {}).get("message_id")
-                    if msg_id:
-                        await schedule_delete(env, chat_id, msg_id)
-                await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
+                await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
                 return
 
     # sendVideo (file_id)
@@ -335,10 +376,6 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
-                if auto_delete:
-                    msg_id = (sent.get("result") or {}).get("message_id")
-                    if msg_id:
-                        await schedule_delete(env, chat_id, msg_id)
                 return
         else:
             sent = await call_telegram(
@@ -348,18 +385,14 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
-                if auto_delete:
-                    msg_id = (sent.get("result") or {}).get("message_id")
-                    if msg_id:
-                        await schedule_delete(env, chat_id, msg_id)
-                await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
+                await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
                 return
 
-    # text-only: edit in place when permanent, send separately when auto-deleting
-    if not auto_delete and source_msg_id:
+    # text-only fallback
+    if source_msg_id:
         await edit_or_reply(env, chat_id, source_msg_id, text, reply_markup, fetch_fn=fetch_fn)
     else:
-        await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
+        await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
 
 
 # ==============================================================================
@@ -511,9 +544,9 @@ async def handle_admin_reply(env, chat_id, user, args, fetch_fn=None):
     )
 
     if result.get("ok"):
-        await reply(env, chat_id, f"✅ Sent to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn, auto_delete=False)
+        await reply(env, chat_id, f"✅ Sent to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn)
     else:
-        await reply(env, chat_id, f"⚠️ Failed to send to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn, auto_delete=False)
+        await reply(env, chat_id, f"⚠️ Failed to send to <code>{escape(target_id)}</code>.", fetch_fn=fetch_fn)
 
 
 # ==============================================================================
@@ -544,16 +577,20 @@ async def handle_button_click(query, env, fetch_fn=None):
         await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
     elif data == "addons":
         await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
-    elif data in ("addons:movies", "addons:anime"):
-        label = "Movies" if data.endswith("movies") else "Anime"
-        await edit_or_reply(env, chat_id, source_msg_id, f"<b>{label} Addons</b>\n\nChoose a provider:", PROVIDER_MENU, fetch_fn=fetch_fn)
-    elif data == "addons:manga":
-        await edit_or_reply(env, chat_id, source_msg_id, "<b>📖 Manga Addons</b>\n\nSoon.", ADDONS_BACK_MENU, fetch_fn=fetch_fn)
-    elif data == "addons:novel":
-        await edit_or_reply(env, chat_id, source_msg_id, "<b>📚 Novel Addons</b>\n\nSoon.", ADDONS_BACK_MENU, fetch_fn=fetch_fn)
-    elif data in ("addons:sports", "addons:live"):
-        key = data.split(":", 1)[1]
-        await send_media_or_text(env, chat_id, ADDON_GUIDES[key], ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
+    elif data.startswith("addons:"):
+        category = data.split(":", 1)[1]
+        label = ADDON_CATEGORIES.get(category)
+        if label:
+            await edit_or_reply(
+                env,
+                chat_id,
+                source_msg_id,
+                f"<b>{label} Addons</b>\n\nChoose a provider:",
+                provider_menu(category),
+                fetch_fn=fetch_fn,
+            )
+        else:
+            await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
     elif data.startswith("provider:"):
         key = data.split(":", 1)[1]
         guide = ADDON_GUIDES.get(key)
@@ -598,7 +635,7 @@ async def handle_message(message, env, fetch_fn=None):
                         f'<code>"from_chat_id": "{escape(fwd_chat["id"])}", "message_id": {int(fwd_msg_id)}</code>',
                     ]
                 )
-            await reply(env, chat_id, "\n".join(lines), fetch_fn=fetch_fn, auto_delete=False)
+            await reply(env, chat_id, "\n".join(lines), fetch_fn=fetch_fn)
         return
 
     text = (message.get("text") or "").strip()
@@ -621,7 +658,7 @@ async def handle_message(message, env, fetch_fn=None):
     elif command == "/links":
         await reply(env, chat_id, LINKS_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/id":
-        await reply(env, chat_id, f"Chat ID: <code>{escape(chat_id)}</code>", fetch_fn=fetch_fn, auto_delete=False)
+        await reply(env, chat_id, f"Chat ID: <code>{escape(chat_id)}</code>", fetch_fn=fetch_fn)
     elif command == "/bug":
         if not args_text:
             await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn)
@@ -643,85 +680,7 @@ async def handle_update(update, env, fetch_fn=None):
 
 
 # ==============================================================================
-#  10. AUTO-DELETE (10 MIN)
-# ==============================================================================
-async def schedule_delete(env, chat_id, message_id):
-    kv = get_kv(env)
-    if kv is None or not chat_id or not message_id:
-        return
-    try:
-        raw = await kv.get(DELETE_QUEUE_KEY)
-        queue = json.loads(raw) if raw else []
-        if not isinstance(queue, list):
-            queue = []
-        msg_id_int = int(message_id)
-        if any(
-            isinstance(item, dict)
-            and item.get("chat_id") == chat_id
-            and item.get("message_id") == msg_id_int
-            for item in queue
-        ):
-            return
-        queue.append(
-            {
-                "chat_id": chat_id,
-                "message_id": msg_id_int,
-                "delete_at": int(time.time()) + AUTO_DELETE_SECONDS,
-            }
-        )
-        if len(queue) > MAX_DELETE_QUEUE:
-            queue = queue[-MAX_DELETE_QUEUE:]
-        await kv.put(DELETE_QUEUE_KEY, json.dumps(queue))
-    except Exception as err:
-        print(f"Queue delete error: {err}")
-
-
-async def process_delete_queue(env, fetch_fn=None):
-    kv = get_kv(env)
-    if kv is None:
-        return {"deleted": 0, "remaining": 0}
-    try:
-        raw = await kv.get(DELETE_QUEUE_KEY)
-        queue = json.loads(raw) if raw else []
-        if not isinstance(queue, list) or not queue:
-            return {"deleted": 0, "remaining": 0}
-
-        now = int(time.time())
-        due = []
-        keep = []
-        for item in queue:
-            if isinstance(item, dict) and item.get("delete_at", 0) <= now:
-                due.append(item)
-            else:
-                keep.append(item)
-
-        if not due:
-            return {"deleted": 0, "remaining": len(keep)}
-
-        # Cap per-run deletions under Cloudflare's 50 outbound subrequest free limit
-        batch = due[:40]
-        keep = due[40:] + keep
-
-        deleted = 0
-        for item in batch:
-            res = await call_telegram(
-                env,
-                "deleteMessage",
-                {"chat_id": item["chat_id"], "message_id": item["message_id"]},
-                fetch_fn=fetch_fn,
-            )
-            if res.get("ok"):
-                deleted += 1
-
-        await kv.put(DELETE_QUEUE_KEY, json.dumps(keep))
-        return {"deleted": deleted, "remaining": len(keep)}
-    except Exception as err:
-        print(f"Process delete queue error: {err}")
-        return {"deleted": 0, "remaining": 0}
-
-
-# ==============================================================================
-#  11. ENTRYPOINT
+#  10. ENTRYPOINT
 # ==============================================================================
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
@@ -738,7 +697,6 @@ class Default(WorkerEntrypoint):
                     "ok": True,
                     "name": "Apertureinfobot",
                     "webhook": webhook_status.get("status"),
-                    "auto_delete": bool(get_kv(self.env)),
                 }
             )
 
@@ -764,6 +722,3 @@ class Default(WorkerEntrypoint):
             return Response("OK", status=200)
 
         return Response("Not Found", status=404)
-
-    async def scheduled(self, controller=None, env=None, ctx=None):
-        await process_delete_queue(env or self.env)
