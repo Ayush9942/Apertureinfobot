@@ -26,6 +26,10 @@ UPDATES_URL = "https://t.me/Ayuuu_Release"
 CONTACT_URL = "https://t.me/ayush9942"
 BETA_APK = "https://github.com/clash-projects/aperture/releases"
 BEST_ADDONS_URL = "https://ayush9942.github.io/Aperture-addons-/#top"
+ADDONS_SITE_URL = "https://ayush9942.github.io/Aperture-addons-/"
+TUTORIAL_CHAT_ID = "-1005661232919"
+APERTURE_TUTORIAL_MSG_ID = 54
+CLOUDSTREAM_TUTORIAL_MSG_ID = 53
 
 BUG_PROMPT_MARKER = "🐞 Report a Bug"
 MAX_BUG_LENGTH = 2000
@@ -43,27 +47,117 @@ _registered_webhook_url = None
 MAIN_MENU = {
     "inline_keyboard": [
         [
-            {"text": "📚 Help", "callback_data": "help"},
-            {"text": "📘 Guide", "callback_data": "guide"},
+            {"text": "🧩 Addons", "callback_data": "addons", "style": "primary"},
+            {"text": "📚 Help", "callback_data": "help", "style": "success"},
         ],
         [
-            {"text": "🔄 Sync", "callback_data": "sync"},
+            {"text": "📘 Guide", "callback_data": "guide", "style": "primary"},
+            {"text": "🔄 Sync", "callback_data": "sync", "style": "success"},
+        ],
+        [
             {"text": "❓ FAQ", "callback_data": "faq"},
+            {"text": "🐞 Bug Report", "callback_data": "bug", "style": "danger"},
         ],
         [
-            {"text": "🐞 Bug Report", "callback_data": "bug"},
-            {"text": "🔗 Links", "callback_data": "links"},
+            {"text": "🔗 Links", "callback_data": "links", "style": "primary"},
         ],
+    ]
+}
+
+ADDONS_MENU = {
+    "inline_keyboard": [
+        [
+            {"text": "🎬 Movies", "callback_data": "addons:movies", "style": "primary"},
+            {"text": "🍥 Anime", "callback_data": "addons:anime", "style": "success"},
+        ],
+        [
+            {"text": "📖 Manga", "callback_data": "addons:manga"},
+            {"text": "📚 Novel", "callback_data": "addons:novel"},
+        ],
+        [
+            {"text": "⚽ Sports", "callback_data": "addons:sports", "style": "success"},
+            {"text": "📡 Live", "callback_data": "addons:live", "style": "danger"},
+        ],
+        [
+            {"text": "⬅ Back to Menu", "callback_data": "menu"},
+        ],
+    ]
+}
+
+PROVIDER_MENU = {
+    "inline_keyboard": [
+        [
+            {"text": "Aperture", "callback_data": "provider:aperture", "style": "primary"},
+            {"text": "CloudStream", "callback_data": "provider:cloudstream", "style": "success"},
+        ],
+        [
+            {"text": "⬅ Back to Addons", "callback_data": "addons"},
+            {"text": "🏠 Menu", "callback_data": "menu"},
+        ],
+    ]
+}
+
+ADDONS_BACK_MENU = {
+    "inline_keyboard": [
+        [
+            {"text": "⬅ Back to Addons", "callback_data": "addons", "style": "primary"},
+            {"text": "🏠 Menu", "callback_data": "menu"},
+        ]
     ]
 }
 
 HELP_BACK_MENU = {
     "inline_keyboard": [
         [
-            {"text": "⬅ Back to Help", "callback_data": "help"},
+            {"text": "⬅ Back to Help", "callback_data": "help", "style": "primary"},
             {"text": "🏠 Menu", "callback_data": "menu"},
         ]
     ]
+}
+
+APERTURE_TUTORIAL_TEXT = (
+    "<b>🎬 Addon Provider Tutorial</b>\n\n"
+    "Watch this video to see how to add one of the Aperture addon providers.\n\n"
+    "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.\n\n"
+    f'Best addons: <a href="{BEST_ADDONS_URL}">Aperture Addons</a>'
+)
+
+ADDON_GUIDES = {
+    "aperture": {
+        "text": APERTURE_TUTORIAL_TEXT,
+        "video": "",
+        "from_chat_id": TUTORIAL_CHAT_ID,
+        "message_id": APERTURE_TUTORIAL_MSG_ID,
+        "auto_delete": True,
+    },
+    "cloudstream": {
+        "text": (
+            "<b>☁️ CloudStream Tutorial</b>\n\n"
+            "Go in any browser and search as guided."
+        ),
+        "video": "",
+        "from_chat_id": TUTORIAL_CHAT_ID,
+        "message_id": CLOUDSTREAM_TUTORIAL_MSG_ID,
+        "auto_delete": True,
+    },
+    "sports": {
+        "text": (
+            "<b>⚽ Sports Addon</b>\n\n"
+            f'Get the addon from the <b>Sports</b> section:\n<a href="{ADDONS_SITE_URL}">Aperture Addons Website</a>'
+        ),
+        "video": "",
+        "auto_delete": True,
+    },
+    "live": {
+        "text": (
+            "<b>📡 Live Addon (CloudStream)</b>\n\n"
+            "Install addon from <b>phiser98</b> repo from the CloudStream website and go in the <b>Live</b> section to download any live addon."
+        ),
+        "video": "",
+        "from_chat_id": TUTORIAL_CHAT_ID,
+        "message_id": CLOUDSTREAM_TUTORIAL_MSG_ID,
+        "auto_delete": True,
+    },
 }
 
 HELP_ITEMS = {
@@ -91,21 +185,17 @@ HELP_ITEMS = {
     },
     "tutorial": {
         "button": "🎬 Tutorial",
-        "text": (
-            "<b>🎬 Addon Provider Tutorial</b>\n\n"
-            "Watch this video to see how to add one of the Aperture addon providers.\n\n"
-            "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.\n\n"
-            f'Best addons: <a href="{BEST_ADDONS_URL}">Aperture Addons</a>'
-        ),
+        "text": APERTURE_TUTORIAL_TEXT,
         "video": "",
-        "from_chat_id": "@sgusugsugssugssysy",
-        "message_id": 3,
+        "from_chat_id": TUTORIAL_CHAT_ID,
+        "message_id": APERTURE_TUTORIAL_MSG_ID,
         "auto_delete": True,
     },
 }
 
 BOT_COMMANDS = [
     {"command": "start", "description": "Menu"},
+    {"command": "addons", "description": "Movies, Anime, Sports & Live addons"},
     {"command": "help", "description": "Addons, tutorials & help"},
     {"command": "guide", "description": "How to use Aperture"},
     {"command": "sync", "description": "Accounts & tracker sync"},
@@ -280,23 +370,22 @@ async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch
 #  6. HELP & MEDIA
 # ==============================================================================
 def build_help_menu():
+    styles = ("primary", "success", None)
     rows = []
-    buttons = [
-        {"text": item["button"], "callback_data": f"help:{key}"}
-        for key, item in HELP_ITEMS.items()
-    ]
+    buttons = []
+    for idx, (key, item) in enumerate(HELP_ITEMS.items()):
+        btn = {"text": item["button"], "callback_data": f"help:{key}"}
+        style = styles[idx % len(styles)]
+        if style:
+            btn["style"] = style
+        buttons.append(btn)
     for i in range(0, len(buttons), 2):
         rows.append(buttons[i : i + 2])
     rows.append([{"text": "⬅ Back to Menu", "callback_data": "menu"}])
     return {"inline_keyboard": rows}
 
 
-async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
-    item = HELP_ITEMS.get(key)
-    if not item:
-        await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
-        return
-
+async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, source_msg_id=None):
     text = item.get("text", "")
     video_id = str(item.get("video") or "").strip()
     from_chat_id = item.get("from_chat_id")
@@ -313,7 +402,7 @@ async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
         if text and len(text) <= 1024:
             copy_payload["caption"] = text
             copy_payload["parse_mode"] = "HTML"
-            copy_payload["reply_markup"] = HELP_BACK_MENU
+            copy_payload["reply_markup"] = reply_markup
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
                 if auto_delete:
@@ -328,7 +417,7 @@ async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
                     msg_id = (copied.get("result") or {}).get("message_id")
                     if msg_id:
                         await schedule_delete(env, chat_id, msg_id)
-                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn, auto_delete=auto_delete)
+                await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
                 return
 
     # sendVideo (file_id)
@@ -342,7 +431,7 @@ async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
                     "video": video_id,
                     "caption": text,
                     "parse_mode": "HTML",
-                    "reply_markup": HELP_BACK_MENU,
+                    "reply_markup": reply_markup,
                 },
                 fetch_fn=fetch_fn,
             )
@@ -364,14 +453,22 @@ async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
                     msg_id = (sent.get("result") or {}).get("message_id")
                     if msg_id:
                         await schedule_delete(env, chat_id, msg_id)
-                await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn, auto_delete=auto_delete)
+                await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
                 return
 
     # text-only: edit in place when permanent, send separately when auto-deleting
     if not auto_delete and source_msg_id:
-        await edit_or_reply(env, chat_id, source_msg_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, text, reply_markup, fetch_fn=fetch_fn)
     else:
-        await reply(env, chat_id, text, HELP_BACK_MENU, fetch_fn=fetch_fn, auto_delete=auto_delete)
+        await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
+
+
+async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
+    item = HELP_ITEMS.get(key)
+    if not item:
+        await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
+        return
+    await send_media_or_text(env, chat_id, item, HELP_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
 
 
 # ==============================================================================
@@ -556,6 +653,25 @@ async def handle_button_click(query, env, fetch_fn=None):
     data = query.get("data", "")
     if data == "menu":
         await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
+    elif data == "addons":
+        await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
+    elif data in ("addons:movies", "addons:anime"):
+        label = "Movies" if data.endswith("movies") else "Anime"
+        await edit_or_reply(env, chat_id, source_msg_id, f"<b>{label} Addons</b>\n\nChoose a provider:", PROVIDER_MENU, fetch_fn=fetch_fn)
+    elif data == "addons:manga":
+        await edit_or_reply(env, chat_id, source_msg_id, "<b>📖 Manga Addons</b>\n\nSoon.", ADDONS_BACK_MENU, fetch_fn=fetch_fn)
+    elif data == "addons:novel":
+        await edit_or_reply(env, chat_id, source_msg_id, "<b>📚 Novel Addons</b>\n\nSoon.", ADDONS_BACK_MENU, fetch_fn=fetch_fn)
+    elif data in ("addons:sports", "addons:live"):
+        key = data.split(":", 1)[1]
+        await send_media_or_text(env, chat_id, ADDON_GUIDES[key], ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
+    elif data.startswith("provider:"):
+        key = data.split(":", 1)[1]
+        guide = ADDON_GUIDES.get(key)
+        if guide:
+            await send_media_or_text(env, chat_id, guide, ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
+        else:
+            await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
     elif data == "help":
         await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
     elif data.startswith("help:"):
@@ -611,6 +727,8 @@ async def handle_message(message, env, fetch_fn=None):
         name = escape(user.get("first_name") or "there")
         welcome = f"<b>👋 Hi {name}!</b>\nAperture helper bot — pick a topic below or send /help."
         await reply(env, chat_id, welcome, MAIN_MENU, fetch_fn=fetch_fn)
+    elif command == "/addons":
+        await reply(env, chat_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
     elif command == "/help":
         topic = args[0].lower() if args else ""
         if topic in HELP_ITEMS:
