@@ -12,21 +12,19 @@ A simple, dependency-free **Python** Telegram helper bot for [Aperture](https://
 | Command | What it does |
 | --- | --- |
 | `/start` | Menu |
-| `/help` | Help submenu (addon setup, best addons, tutorials, with optional Telegram videos) |
-| `/guide` | How to use Aperture (categories, playback, downloads, backups/addons) |
-| `/sync` | Google Sign-In, MDBList, SIMKL & Trakt.tv (Beta) sync |
-| `/faq` | FAQ, performance (Liquid Glass → Matte/Classic), 18+ filter & logs |
+| `/addons` | Movies, Anime, Manga, Novel, Sports & Live addons |
+| `/guide` | How to use Aperture |
 | `/bug <details>` | Sends a bug report straight to `ADMIN_CHAT_ID` |
 | `/links` | Download APK, Updates channel, contact & GitHub links |
 | `/id` | Shows the sender's Telegram chat ID |
 | `/reply <user_id> <msg>` | Owner-only reply to a bug reporter |
 
-## Adding Help Topics & Telegram Videos (Zero Cost)
+## Adding Videos (Zero Cost)
 
-Edit `HELP_ITEMS` near the top of `worker.py` — buttons are generated automatically.
+Edit `ADDON_GUIDES` near the top of `worker.py`.
 
 - **By `file_id`:** Send or forward any video to your bot (from your `ADMIN_CHAT_ID` account). The bot replies with its `file_id` — paste it into `"video": "<file_id>"`.
-- **From a channel:** Set `"from_chat_id": "@YourChannel"` and `"message_id": 42` (the bot must be in the channel).
+- **From a channel/group:** Set `"from_chat_id": "-100..."` (or `"@YourChannel"`) and `"message_id": 54` (the bot must be in the chat).
 
 Telegram serves the video directly from its own servers, so your Cloudflare Worker uses zero video bandwidth.
 

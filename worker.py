@@ -48,17 +48,10 @@ MAIN_MENU = {
     "inline_keyboard": [
         [
             {"text": "🧩 Addons", "callback_data": "addons", "style": "primary"},
-            {"text": "📚 Help", "callback_data": "help", "style": "success"},
+            {"text": "📘 Guide", "callback_data": "guide", "style": "success"},
         ],
         [
-            {"text": "📘 Guide", "callback_data": "guide", "style": "primary"},
-            {"text": "🔄 Sync", "callback_data": "sync", "style": "success"},
-        ],
-        [
-            {"text": "❓ FAQ", "callback_data": "faq"},
             {"text": "🐞 Bug Report", "callback_data": "bug", "style": "danger"},
-        ],
-        [
             {"text": "🔗 Links", "callback_data": "links", "style": "primary"},
         ],
     ]
@@ -101,15 +94,6 @@ ADDONS_BACK_MENU = {
     "inline_keyboard": [
         [
             {"text": "⬅ Back to Addons", "callback_data": "addons", "style": "primary"},
-            {"text": "🏠 Menu", "callback_data": "menu"},
-        ]
-    ]
-}
-
-HELP_BACK_MENU = {
-    "inline_keyboard": [
-        [
-            {"text": "⬅ Back to Help", "callback_data": "help", "style": "primary"},
             {"text": "🏠 Menu", "callback_data": "menu"},
         ]
     ]
@@ -160,46 +144,10 @@ ADDON_GUIDES = {
     },
 }
 
-HELP_ITEMS = {
-    "addon": {
-        "button": "🧩 Addon Setup",
-        "text": (
-            "<b>🧩 Addon Setup</b>\n\n"
-            "• Check <b>Best Addons</b> for recommended providers:\n"
-            f'<a href="{BEST_ADDONS_URL}">Aperture Addons List</a>\n\n'
-            "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.\n\n"
-            "Tap <b>🎬 Tutorial</b> in /help to watch the video walkthrough for adding an addon provider."
-        ),
-        "video": "",
-        "auto_delete": True,
-    },
-    "best_addons": {
-        "button": "⭐ Best Addons",
-        "text": (
-            "<b>⭐ Best Aperture Addons</b>\n\n"
-            f'Browse the full list here:\n<a href="{BEST_ADDONS_URL}">Aperture Addons</a>\n\n'
-            "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally."
-        ),
-        "video": "",
-        "auto_delete": True,
-    },
-    "tutorial": {
-        "button": "🎬 Tutorial",
-        "text": APERTURE_TUTORIAL_TEXT,
-        "video": "",
-        "from_chat_id": TUTORIAL_CHAT_ID,
-        "message_id": APERTURE_TUTORIAL_MSG_ID,
-        "auto_delete": True,
-    },
-}
-
 BOT_COMMANDS = [
     {"command": "start", "description": "Menu"},
     {"command": "addons", "description": "Movies, Anime, Sports & Live addons"},
-    {"command": "help", "description": "Addons, tutorials & help"},
     {"command": "guide", "description": "How to use Aperture"},
-    {"command": "sync", "description": "Accounts & tracker sync"},
-    {"command": "faq", "description": "FAQ & performance tips"},
     {"command": "bug", "description": "Report a bug"},
     {"command": "links", "description": "Download & official links"},
     {"command": "id", "description": "Your Telegram chat ID"},
@@ -209,17 +157,6 @@ BOT_COMMANDS = [
 # ==============================================================================
 #  4. TEXTS
 # ==============================================================================
-HELP_TEXT = (
-    "<b>📚 Help &amp; Tutorials</b>\n\n"
-    "Pick a topic below (or send <code>/help addon</code>, <code>/help best_addons</code>, <code>/help tutorial</code>).\n\n"
-    "/guide — How to use Aperture\n"
-    "/sync — Google, MDBList, SIMKL &amp; Trakt sync\n"
-    "/faq — FAQ, privacy &amp; performance tips\n"
-    "/bug &lt;details&gt; — Send a bug report\n"
-    "/links — Download APK &amp; official links\n"
-    "/id — Show your Telegram chat ID"
-)
-
 GUIDE_TEXT = (
     "<b>📘 Aperture Guide</b>\n\n"
     "Open-source media hub for <b>Android 8.0+ phones, tablets &amp; Android TV</b>.\n"
@@ -230,28 +167,6 @@ GUIDE_TEXT = (
     "• <b>Profiles:</b> Up to 6 watch profiles (including Kids Profile)\n\n"
     f'Latest APK: <a href="{RELEASES_URL}">GitHub Releases</a>\n'
     "<i>Aperture does not host any copyrighted media.</i>"
-)
-
-SYNC_TEXT = (
-    "<b>🔄 Accounts &amp; Sync</b>\n"
-    "Open <b>Settings → Accounts &amp; sync</b>:\n\n"
-    "• <b>Google Sign-In (optional):</b> Multi-device sync &amp; up to 6 profiles\n"
-    "• <b>MDBList:</b> PKCE, TV Code, or API Key\n"
-    "• <b>SIMKL:</b> PKCE (mobile) &amp; TV PIN Code\n"
-    "• <b>Trakt.tv (Beta):</b> OAuth 2.0 PKCE\n\n"
-    "Use <b>Sync everything to all apps</b> to transfer your full merged on-device library across every connected service."
-)
-
-FAQ_TEXT = (
-    "<b>❓ FAQ</b>\n\n"
-    "<b>• Do I need an account?</b>\n"
-    "No. Home, Search, Library, Downloads, Readers &amp; Playback work locally without signing in. No ads or trackers.\n\n"
-    "<b>• Slow on older phones or TV boxes?</b>\n"
-    "Switch from <b>Liquid Glass</b> to <b>Matte / Classic</b> to turn off live blur shaders.\n\n"
-    "<b>• 18+ filter?</b>\n"
-    "Built-in 18+ content filter is included (and safe-only APK builds exist).\n\n"
-    "<b>• Where are bug logs?</b>\n"
-    "<b>Settings → Diagnostics</b> has rotating diagnostic logs you can include with /bug."
 )
 
 BUG_PROMPT_TEXT = (
@@ -367,24 +282,8 @@ async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch
 
 
 # ==============================================================================
-#  6. HELP & MEDIA
+#  6. ADDON MEDIA
 # ==============================================================================
-def build_help_menu():
-    styles = ("primary", "success", None)
-    rows = []
-    buttons = []
-    for idx, (key, item) in enumerate(HELP_ITEMS.items()):
-        btn = {"text": item["button"], "callback_data": f"help:{key}"}
-        style = styles[idx % len(styles)]
-        if style:
-            btn["style"] = style
-        buttons.append(btn)
-    for i in range(0, len(buttons), 2):
-        rows.append(buttons[i : i + 2])
-    rows.append([{"text": "⬅ Back to Menu", "callback_data": "menu"}])
-    return {"inline_keyboard": rows}
-
-
 async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, source_msg_id=None):
     text = item.get("text", "")
     video_id = str(item.get("video") or "").strip()
@@ -461,14 +360,6 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
         await edit_or_reply(env, chat_id, source_msg_id, text, reply_markup, fetch_fn=fetch_fn)
     else:
         await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn, auto_delete=auto_delete)
-
-
-async def send_help_item(env, chat_id, key, fetch_fn=None, source_msg_id=None):
-    item = HELP_ITEMS.get(key)
-    if not item:
-        await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
-        return
-    await send_media_or_text(env, chat_id, item, HELP_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
 
 
 # ==============================================================================
@@ -646,8 +537,6 @@ async def handle_button_click(query, env, fetch_fn=None):
 
     pages = {
         "guide": GUIDE_TEXT,
-        "sync": SYNC_TEXT,
-        "faq": FAQ_TEXT,
         "links": LINKS_TEXT,
     }
     data = query.get("data", "")
@@ -672,14 +561,12 @@ async def handle_button_click(query, env, fetch_fn=None):
             await send_media_or_text(env, chat_id, guide, ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
         else:
             await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
-    elif data == "help":
-        await edit_or_reply(env, chat_id, source_msg_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
-    elif data.startswith("help:"):
-        await send_help_item(env, chat_id, data.split(":", 1)[1], fetch_fn=fetch_fn, source_msg_id=source_msg_id)
     elif data == "bug":
         await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
+    elif data in pages:
+        await edit_or_reply(env, chat_id, source_msg_id, pages[data], MAIN_MENU, fetch_fn=fetch_fn)
     else:
-        await edit_or_reply(env, chat_id, source_msg_id, pages.get(data, HELP_TEXT), MAIN_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
 
 
 async def handle_message(message, env, fetch_fn=None):
@@ -698,7 +585,7 @@ async def handle_message(message, env, fetch_fn=None):
                 "<b>🎥 Video file_id</b>",
                 f"<code>{escape(file_id)}</code>",
                 "",
-                'Paste it into <code>"video": "..."</code> inside <code>HELP_ITEMS</code> in <code>worker.py</code>.',
+                'Paste it into <code>"video": "..."</code> inside <code>ADDON_GUIDES</code> in <code>worker.py</code>.',
             ]
             origin = message.get("forward_origin") or {}
             fwd_chat = origin.get("chat") or message.get("forward_from_chat") or {}
@@ -725,22 +612,12 @@ async def handle_message(message, env, fetch_fn=None):
 
     if command == "/start":
         name = escape(user.get("first_name") or "there")
-        welcome = f"<b>👋 Hi {name}!</b>\nAperture helper bot — pick a topic below or send /help."
+        welcome = f"<b>👋 Hi {name}!</b>\nAperture helper bot — pick an option below."
         await reply(env, chat_id, welcome, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/addons":
         await reply(env, chat_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
-    elif command == "/help":
-        topic = args[0].lower() if args else ""
-        if topic in HELP_ITEMS:
-            await send_help_item(env, chat_id, topic, fetch_fn=fetch_fn)
-        else:
-            await reply(env, chat_id, HELP_TEXT, build_help_menu(), fetch_fn=fetch_fn)
     elif command == "/guide":
         await reply(env, chat_id, GUIDE_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
-    elif command == "/sync":
-        await reply(env, chat_id, SYNC_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
-    elif command == "/faq":
-        await reply(env, chat_id, FAQ_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/links":
         await reply(env, chat_id, LINKS_TEXT, MAIN_MENU, fetch_fn=fetch_fn)
     elif command == "/id":
@@ -753,7 +630,7 @@ async def handle_message(message, env, fetch_fn=None):
     elif command == "/reply":
         await handle_admin_reply(env, chat_id, user, args, fetch_fn=fetch_fn)
     elif chat.get("type") == "private":
-        await reply(env, chat_id, "Send /help or tap a button below.", MAIN_MENU, fetch_fn=fetch_fn)
+        await reply(env, chat_id, "Pick an option below.", MAIN_MENU, fetch_fn=fetch_fn)
 
 
 async def handle_update(update, env, fetch_fn=None):
