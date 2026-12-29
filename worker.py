@@ -106,28 +106,38 @@ ADDON_CATEGORIES = {
     "live": "📡 Live",
 }
 
+CATEGORY_PROVIDERS = {
+    "movies": ("aperture", "cloudstream"),
+    "anime": ("aperture", "cloudstream"),
+    "manga": ("aperture",),
+    "novel": ("aperture",),
+    "sports": ("aperture",),
+    "live": ("cloudstream",),
+}
+
 
 def aperture_caption(title, addons=None, note=None, site_url=BEST_ADDONS_URL):
-    parts = [
-        f"<b>{title} — Aperture</b>",
-        "Watch this video to see how to add one of the Aperture addon providers.",
-    ]
+    parts = [f"<b>{title} — Aperture</b>"]
     if addons:
-        parts.append("<b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons))
+        parts.append("<blockquote><b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons) + "</blockquote>")
     if note:
-        parts.append(note)
+        parts.append(f"<blockquote>{note}</blockquote>")
+    parts.append("Watch this video to see how to add one of the Aperture addon providers.")
     parts.append(
-        "<b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally."
+        "<blockquote><b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.</blockquote>"
     )
     if site_url:
         parts.append(f'Best addons: <a href="{site_url}">Aperture Addons</a>')
     return "\n\n".join(parts)
 
 
-def cloudstream_caption(title, addons=None, note="Go in any browser and search as guided."):
-    parts = [f"<b>{title} — CloudStream</b>", note]
+def cloudstream_caption(title, addons=None, note="Search repo names like <b>phisher</b> and <b>cnc</b> on the website shown in the video to get them."):
+    parts = [
+        f"<b>{title} — CloudStream</b>",
+        f"<blockquote>{note}</blockquote>",
+    ]
     if addons:
-        parts.append("<b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons))
+        parts.append("<blockquote><b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons) + "</blockquote>")
     return "\n\n".join(parts)
 
 
@@ -162,7 +172,7 @@ ADDON_GUIDES = {
                 "Moviebox (phisher)",
                 "4khub4u (phisher)",
                 "Streamplay (phisher)",
-                "Cinetv (nivincnc)",
+                "Cinetv (cnc)",
                 "Movielinkbd (cnc)",
             ],
         )
@@ -178,16 +188,15 @@ ADDON_GUIDES = {
                 "Hianime (phisher)",
                 "Animesalt (phisher)",
             ],
+            note="Search <b>phisher</b> on the website shown in the video to get these addons.",
         )
     ),
     "manga:aperture": aperture_guide(
         aperture_caption("📖 Manga", addons=["Mangadex", "Atsumaru"])
     ),
-    "manga:cloudstream": cloudstream_guide(cloudstream_caption("📖 Manga")),
     "novel:aperture": aperture_guide(
         aperture_caption("📚 Novel", addons=["Atsumaru", "Novel Buddy"])
     ),
-    "novel:cloudstream": cloudstream_guide(cloudstream_caption("📚 Novel")),
     "sports:aperture": aperture_guide(
         aperture_caption(
             "⚽ Sports",
@@ -195,12 +204,10 @@ ADDON_GUIDES = {
             site_url="",
         )
     ),
-    "sports:cloudstream": cloudstream_guide(cloudstream_caption("⚽ Sports")),
-    "live:aperture": aperture_guide(aperture_caption("📡 Live")),
     "live:cloudstream": cloudstream_guide(
         cloudstream_caption(
             "📡 Live",
-            note="Install addon from <b>phiser98</b> repo from the CloudStream website and go in the <b>Live</b> section to download any live addon.",
+            note="Install addon from the <b>phisher</b> repo on the website shown in the video, then go to the <b>Live</b> section to download any live addon.",
         )
     ),
 }
@@ -313,8 +320,19 @@ async def reply(env, chat_id, text, reply_markup=None, fetch_fn=None):
     return await call_telegram(env, "sendMessage", payload, fetch_fn=fetch_fn)
 
 
-async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch_fn=None):
-    if message_id:
+async def delete_msg(env, chat_id, message_id, fetch_fn=None):
+    if not message_id:
+        return
+    await call_telegram(
+        env,
+        "deleteMessage",
+        {"chat_id": chat_id, "message_id": message_id},
+        fetch_fn=fetch_fn,
+    )
+
+
+async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch_fn=None, is_text=True):
+    if message_id and is_text:
         payload = {
             "chat_id": chat_id,
             "message_id": message_id,
@@ -328,13 +346,16 @@ async def edit_or_reply(env, chat_id, message_id, text, reply_markup=None, fetch
         desc = str(edited.get("description") or "").lower()
         if edited.get("ok") or "message is not modified" in desc:
             return edited
-    return await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
+    sent = await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
+    if message_id and sent.get("ok"):
+        await delete_msg(env, chat_id, message_id, fetch_fn=fetch_fn)
+    return sent
 
 
 # ==============================================================================
 #  6. ADDON MEDIA
 # ==============================================================================
-async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, source_msg_id=None):
+async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, source_msg_id=None, is_text=True):
     text = item.get("text", "")
     video_id = str(item.get("video") or "").strip()
     from_chat_id = item.get("from_chat_id")
@@ -353,11 +374,13 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
             copy_payload["reply_markup"] = reply_markup
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
+                await delete_msg(env, chat_id, source_msg_id, fetch_fn=fetch_fn)
                 return
         else:
             copied = await call_telegram(env, "copyMessage", copy_payload, fetch_fn=fetch_fn)
             if copied.get("ok"):
                 await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
+                await delete_msg(env, chat_id, source_msg_id, fetch_fn=fetch_fn)
                 return
 
     # sendVideo (file_id)
@@ -376,6 +399,7 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
                 fetch_fn=fetch_fn,
             )
             if sent.get("ok"):
+                await delete_msg(env, chat_id, source_msg_id, fetch_fn=fetch_fn)
                 return
         else:
             sent = await call_telegram(
@@ -386,13 +410,11 @@ async def send_media_or_text(env, chat_id, item, reply_markup, fetch_fn=None, so
             )
             if sent.get("ok"):
                 await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
+                await delete_msg(env, chat_id, source_msg_id, fetch_fn=fetch_fn)
                 return
 
     # text-only fallback
-    if source_msg_id:
-        await edit_or_reply(env, chat_id, source_msg_id, text, reply_markup, fetch_fn=fetch_fn)
-    else:
-        await reply(env, chat_id, text, reply_markup, fetch_fn=fetch_fn)
+    await edit_or_reply(env, chat_id, source_msg_id, text, reply_markup, fetch_fn=fetch_fn, is_text=is_text)
 
 
 # ==============================================================================
@@ -451,7 +473,7 @@ async def ensure_webhook(env, request_url, force=False, fetch_fn=None):
 # ==============================================================================
 #  8. BUG REPORTS & ADMIN
 # ==============================================================================
-async def send_bug_prompt(env, chat_id, fetch_fn=None, source_msg_id=None):
+async def send_bug_prompt(env, chat_id, fetch_fn=None, source_msg_id=None, is_text=True):
     await edit_or_reply(
         env,
         chat_id,
@@ -459,6 +481,7 @@ async def send_bug_prompt(env, chat_id, fetch_fn=None, source_msg_id=None):
         BUG_PROMPT_TEXT,
         reply_markup={"inline_keyboard": [[{"text": "⬅ Back to Menu", "callback_data": "menu"}]]},
         fetch_fn=fetch_fn,
+        is_text=is_text,
     )
 
 
@@ -558,8 +581,8 @@ async def handle_button_click(query, env, fetch_fn=None):
     if not chat_id:
         return
 
-    # Only edit in place if the clicked message is a text message (not a video)
-    source_msg_id = msg.get("message_id") if msg.get("text") else None
+    source_msg_id = msg.get("message_id")
+    is_text = bool(msg.get("text"))
 
     await call_telegram(
         env,
@@ -574,36 +597,42 @@ async def handle_button_click(query, env, fetch_fn=None):
     }
     data = query.get("data", "")
     if data == "menu":
-        await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn, is_text=is_text)
     elif data == "addons":
-        await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn, is_text=is_text)
     elif data.startswith("addons:"):
         category = data.split(":", 1)[1]
         label = ADDON_CATEGORIES.get(category)
-        if label:
-            await edit_or_reply(
-                env,
-                chat_id,
-                source_msg_id,
-                f"<b>{label} Addons</b>\n\nChoose a provider:",
-                provider_menu(category),
-                fetch_fn=fetch_fn,
-            )
+        providers = CATEGORY_PROVIDERS.get(category)
+        if label and providers:
+            if len(providers) == 1:
+                guide = ADDON_GUIDES.get(f"{category}:{providers[0]}")
+                await send_media_or_text(env, chat_id, guide, ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id, is_text=is_text)
+            else:
+                await edit_or_reply(
+                    env,
+                    chat_id,
+                    source_msg_id,
+                    f"<b>{label} Addons</b>\n\nChoose a provider:",
+                    provider_menu(category),
+                    fetch_fn=fetch_fn,
+                    is_text=is_text,
+                )
         else:
-            await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
+            await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn, is_text=is_text)
     elif data.startswith("provider:"):
         key = data.split(":", 1)[1]
         guide = ADDON_GUIDES.get(key)
         if guide:
-            await send_media_or_text(env, chat_id, guide, ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
+            await send_media_or_text(env, chat_id, guide, ADDONS_BACK_MENU, fetch_fn=fetch_fn, source_msg_id=source_msg_id, is_text=is_text)
         else:
-            await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn)
+            await edit_or_reply(env, chat_id, source_msg_id, "<b>🧩 Choose Addon Category</b>", ADDONS_MENU, fetch_fn=fetch_fn, is_text=is_text)
     elif data == "bug":
-        await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn, source_msg_id=source_msg_id)
+        await send_bug_prompt(env, chat_id, fetch_fn=fetch_fn, source_msg_id=source_msg_id, is_text=is_text)
     elif data in pages:
-        await edit_or_reply(env, chat_id, source_msg_id, pages[data], MAIN_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, pages[data], MAIN_MENU, fetch_fn=fetch_fn, is_text=is_text)
     else:
-        await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn)
+        await edit_or_reply(env, chat_id, source_msg_id, "Aperture helper bot — pick a topic below:", MAIN_MENU, fetch_fn=fetch_fn, is_text=is_text)
 
 
 async def handle_message(message, env, fetch_fn=None):
