@@ -118,16 +118,21 @@ CATEGORY_PROVIDERS = {
 
 def aperture_caption(title, addons=None, note=None, site_url=BEST_ADDONS_URL):
     parts = [f"<b>{title} — Aperture</b>"]
-    if addons:
-        parts.append("<blockquote><b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons) + "</blockquote>")
+    if site_url:
+        parts.append(
+            f'<blockquote><b>🚨🔗 <u>HERE IS THE LINK FOR ADDONS</u> 🔗🚨</b>\n'
+            f'👉 <a href="{site_url}"><b>Aperture Addons Website</b></a> 👈</blockquote>'
+        )
     if note:
-        parts.append(f"<blockquote>{note}</blockquote>")
+        parts.append(
+            f'<blockquote><b>🚨🔗 <u>HERE IS THE LINK FOR ADDONS</u> 🔗🚨</b>\n{note}</blockquote>'
+        )
+    if addons:
+        parts.append("<b>Recommended addons:</b>\n" + "\n".join(f"• {a}" for a in addons))
     parts.append("Watch this video to see how to add one of the Aperture addon providers.")
     parts.append(
-        "<blockquote><b>Tip:</b> Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.</blockquote>"
+        "<i>Tip: Sometimes an addon won't load a stream on the first try — tap it a few times and it will load normally.</i>"
     )
-    if site_url:
-        parts.append(f'Best addons: <a href="{site_url}">Aperture Addons</a>')
     return "\n\n".join(parts)
 
 
@@ -200,7 +205,7 @@ ADDON_GUIDES = {
     "sports:aperture": aperture_guide(
         aperture_caption(
             "⚽ Sports",
-            note=f'Get the addon from the <b>Sports</b> section:\n<a href="{ADDONS_SITE_URL}">Aperture Addons Website</a>',
+            note=f'Get the addon from the <b>Sports</b> section:\n👉 <a href="{ADDONS_SITE_URL}"><b>Aperture Addons Website</b></a> 👈',
             site_url="",
         )
     ),
