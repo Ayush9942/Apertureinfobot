@@ -4,7 +4,7 @@ compatibility_date = "2026-01-01"
 compatibility_flags = ["python_workers"]
 
 [triggers]
-crons = ["*/2 * * * *"]
+crons = ["*/15 * * * *"]
 
 # To enable 10-minute auto-delete, run:
 #   npx wrangler kv namespace create CLEANUP_KV

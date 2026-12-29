@@ -654,10 +654,18 @@ async def schedule_delete(env, chat_id, message_id):
         queue = json.loads(raw) if raw else []
         if not isinstance(queue, list):
             queue = []
+        msg_id_int = int(message_id)
+        if any(
+            isinstance(item, dict)
+            and item.get("chat_id") == chat_id
+            and item.get("message_id") == msg_id_int
+            for item in queue
+        ):
+            return
         queue.append(
             {
                 "chat_id": chat_id,
-                "message_id": int(message_id),
+                "message_id": msg_id_int,
                 "delete_at": int(time.time()) + AUTO_DELETE_SECONDS,
             }
         )
@@ -690,8 +698,12 @@ async def process_delete_queue(env, fetch_fn=None):
         if not due:
             return {"deleted": 0, "remaining": len(keep)}
 
+        # Cap per-run deletions under Cloudflare's 50 outbound subrequest free limit
+        batch = due[:40]
+        keep = due[40:] + keep
+
         deleted = 0
-        for item in due:
+        for item in batch:
             res = await call_telegram(
                 env,
                 "deleteMessage",
